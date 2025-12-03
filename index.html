@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Consumo de Água</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fa;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background: #0077cc;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .dashboard {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 260px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .valor {
+            font-size: 26px;
+            font-weight: bold;
+            color: #0077cc;
+        }
+
+        .alert {
+            background: #ffe79a;
+        }
+
+        .grafico, .setores {
+            margin: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th, table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        table th {
+            background: #0077cc;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>💧 Monitoramento de Consumo de Água</h1>
+</header>
+
+<section class="dashboard">
+    <div class="card">
+        <h2>Consumo Atual</h2>
+        <p id="consumoAtual" class="valor">0 L/min</p>
+    </div>
+
+    <div class="card">
+        <h2>Total do Dia</h2>
+        <p id="consumoDia" class="valor">0 L</p>
+    </div>
+
+    <div class="card alert" id="alertaBox">
+        <h2>Alertas</h2>
+        <p id="alertaMensagem">Nenhum alerta</p>
+    </div>
+</section>
+
+<section class="grafico">
+    <h2>Histórico de Consumo (L/min)</h2>
+    <canvas id="graficoConsumo"></canvas>
+</section>
+
+<section class="setores">
+    <h2>Consumo por Setor</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Setor</th>
+                <th>Consumo (L/min)</th>
+            </tr>
+        </thead>
+        <tbody id="tabelaSetores"></tbody>
+    </table>
+</section>
+
+<script>
+    // Dados simulados
+    let consumoAtual = 0;
+    let consumoDia = 0;
+    let setores = [
+        { nome: "Administração", valor: 3.1 },
+        { nome: "Produção", valor: 12.4 },
+        { nome: "Banheiros", valor: 5.8 },
+        { nome: "Cozinha", valor: 4.2 }
+    ];
+
+    // Atualiza tabela de setores
+    function atualizarTabela() {
+        const tabela = document.getElementById("tabelaSetores");
+        tabela.innerHTML = "";
+
+        setores.forEach(s => {
+            tabela.innerHTML += `
+                <tr>
+                    <td>${s.nome}</td>
+                    <td>${s.valor.toFixed(2)}</td>
+                </tr>`;
+        });
+    }
+
+    // Atualização dos valores simulados
+    function simularConsumo() {
+        consumoAtual = (Math.random() * 20).toFixed(1); // L/min
+        consumoDia += Number(consumoAtual);
+
+        document.getElementById("consumoAtual").innerText = consumoAtual + " L/min";
+        document.getElementById("consumoDia").innerText = consumoDia.toFixed(0) + " L";
+
+        // Lógica de alerta de vazamento
+        if (consumoAtual > 15) {
+            document.getElementById("alertaMensagem").innerText = "⚠ Alto consumo detectado!";
+            document.getElementById("alertaBox").style.background = "#ffb3b3";
+        } else {
+            document.getElementById("alertaMensagem").innerText = "Nenhum alerta";
+            document.getElementById("alertaBox").style.background = "#ffe79a";
+        }
+
+        addPontoGrafico(consumoAtual);
+    }
+
+    // Gráfico
+    const ctx = document.getElementById('graficoConsumo');
+    const grafico = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Consumo (L/min)',
+                data: [],
+                borderColor: '#0077cc',
+                borderWidth: 2,
+                fill: false
+            }]
+        }
+    });
+
+    // Adiciona pontos ao gráfico
+    function addPontoGrafico(valor) {
+        const horario = new Date().toLocaleTimeString();
+
+        grafico.data.labels.push(horario);
+        grafico.data.datasets[0].data.push(valor);
+
+        if (grafico.data.labels.length > 20) {
+            grafico.data.labels.shift();
+            grafico.data.datasets[0].data.shift();
+        }
+
+        grafico.update();
+    }
+
+    atualizarTabela();
+    setInterval(simularConsumo, 2000);
+</script>
+
+</body>
+</html>
